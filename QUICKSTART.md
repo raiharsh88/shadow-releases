@@ -117,6 +117,71 @@ fish users: the hook does not support fish. Use `shadow shell` or `shadow run --
 Optional, for Claude Code: `shadow gate install` makes Claude Code run its shell
 commands through Shadow (it edits `~/.claude/settings.json`; `shadow gate uninstall` undoes it).
 
+### Other repos next to it (the workspace)
+
+The first `shadow up` on a terminal also asks, once:
+
+```text
+Mirror other git repos under ~/code on demand, when a command needs them? [Y/n]
+```
+
+With yes (or `shadow up --yes`), `~/code` becomes a **workspace root**. From then on,
+while any project is up, a heavy command (node, npm, python, a dev server, `make`,
+a project script) in another git repo under `~/code`, or in a git worktree of one,
+brings that repo up first and then runs on the server: you never run `shadow up`
+there. The command waits and prints where it is (`mirroring api: installing
+packages (20s)`). A command from Claude Code waits at most 100 s
+(`workspace.wait_sec` in `~/.shadow/config.json`); past that it stops with exit
+status 75 and "run the command again in a moment" while the setup carries on, and
+the retry finds it ready. Plain `ls`, `cat`, `git` or an editor never start this.
+A repo outside every workspace root runs on the Mac, with one line saying so (once
+a day). With nothing up, nothing changes.
+
+```sh
+shadow workspace list               # the roots (and folders you said no to)
+shadow workspace add ~/work         # another one
+shadow workspace remove ~/code
+shadow status --all                 # every up repo, its worktrees, setups in progress
+shadow down --all                   # take every repo down
+```
+
+A repo you take down with `shadow down` in it stays down: its commands run on the Mac
+(one line says so) until you run `shadow up` there again.
+
+A failed setup (server unreachable, ...) makes the command fail with the reason
+and the log path (exit 75) instead of running on the Mac; `SHADOW_ROUTE=local`
+runs one command on the Mac anyway. Your home folder, `/` and `/tmp` are never
+workspace roots.
+
+### Private npm packages (GitHub Packages and similar)
+
+If the project's `.npmrc` maps a scope to a private registry with a token line, for example
+
+```ini
+@your-org:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+```
+
+and the project installs with npm (in at least one folder), `shadow up` starts a small **registry relay** on the
+Mac. The server's npm asks the relay for your private packages; the relay adds the
+token on the Mac and fetches them. The token is never sent to the server. Public
+packages still download straight from registry.npmjs.org on the server.
+
+The relay finds the token on the Mac, in this order: the variable named in the
+`.npmrc` (`NODE_AUTH_TOKEN`) if it is set in the terminal you ran `shadow up` from,
+a token for that registry in the project's `.npmrc` or your `~/.npmrc`, and for
+GitHub Packages your GitHub CLI login (`gh auth token`; the token needs the
+`read:packages` scope: `gh auth refresh -s read:packages`). `shadow up` prints one
+line saying which registry is relayed and where the token comes from, or what to set
+when there is none. `shadow status` shows the same on its `registry:` line, and an
+`install:` line when the last dependency install failed.
+
+Not covered by the relay (the token variable is then passed from your terminal to the
+server's install, as before, and `shadow up` says so): pnpm, yarn and bun installs and
+commands (in a project that mixes them with npm, only npm commands use the relay), a
+second private registry, `_auth` / username-and-password logins, and tokens for
+registry.npmjs.org itself. `SHADOW_RELAY=off shadow up` turns the relay off.
+
 ## 5. Check it works
 
 ```sh
@@ -148,6 +213,7 @@ daemon per project, a small audit helper, and the map page server if it was open
 
 ```sh
 cd ~/code/your-project && shadow down     # stop sync, port sharing and the connection
+shadow down --all                         # every project that is up (and setups in progress)
 shadow down --delete-server               # Hetzner only: also delete the server (asks first)
 ```
 

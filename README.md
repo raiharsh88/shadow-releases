@@ -8,8 +8,8 @@ This repository holds the install bundle only. It is private: you need an invite
 the GitHub CLI logged in (`gh auth login`). You also need a **Shadow key** (`shk_...`),
 which you get from whoever invited you.
 
-Current build: `8565711`
-SHA-256 of the bundle: `ee811a98bc38db1d4de0414dfe9f7c91023a0d913998b34f4b444fdf5565dd9a`
+Current build: `0df00d4`
+SHA-256 of the bundle: `23daa958abacb1072665ed53a0fab2e8a8e3d8e66d7675aec1a57e6b0e6b42c2`
 
 ## 1. Install (macOS 12+, Apple Silicon or Intel)
 
@@ -68,13 +68,31 @@ shadow up
 Then work as usual: `npm test`, `npm run dev`, `pytest` run on the server, and
 `localhost` ports of the server's dev servers open on your Mac.
 
+## Private packages
+
+If the project's `.npmrc` uses a private registry (for example GitHub Packages), you set
+nothing: `npm` on the server fetches those packages through a small relay on your Mac, which
+adds your token there. The token is taken from the variable your `.npmrc` names if it is
+exported, else from `~/.npmrc`, else from your `gh` login. It is never sent to the server.
+`shadow up` prints a "Registry relay" line when this is active. npm only for now: pnpm, yarn
+and bun still need the token variable exported in the terminal you run `shadow up` from.
+
+## More than one repo
+
+The first `shadow up` on a terminal asks once whether other git repos in the same folder may
+be mirrored on demand. After a yes, a heavy command in a sibling repo (or a worktree of it)
+brings that repo up by itself, shows progress, and runs on the server; repos keep the same
+paths there, so `../other-repo` works. A repo outside that folder runs on your Mac and says
+so. `shadow workspace list | add <folder> | remove <folder>` changes the folders;
+`shadow down` in a repo keeps that repo on your Mac until you run `shadow up` in it again.
+
 ## Useful commands
 
 | Command | What it does |
 |---|---|
-| `shadow status` | is this project up, and on which machine |
+| `shadow status` | is this project up, and on which machine (`--all`: every repo) |
 | `shadow doctor` | checks the Mac side and the connection |
-| `shadow down` | stop sync and the connection for this project |
+| `shadow down` | stop sync and the connection for this project (`--all`: everything) |
 | `shadow logout` | sign this Mac out (then `shadow login` with another key) |
 | `shadow hook uninstall` | take the line out of your shell start-up files |
 | `shadow gate uninstall` | take the setting out of Claude Code |
