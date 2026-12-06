@@ -13,28 +13,32 @@ SHA-256 of the bundle: `ee811a98bc38db1d4de0414dfe9f7c91023a0d913998b34f4b444fdf
 
 ## 1. Install (macOS 12+, Apple Silicon or Intel)
 
-Open a new Terminal window, then:
+One command, in a new Terminal window:
+
+```sh
+gh api -H "Accept: application/vnd.github.raw" repos/raiharsh88/shadow-releases/contents/get.sh | sh
+```
+
+It downloads the newest bundle, checks its SHA-256 and runs the installer. The installer
+puts `shadow` in `~/.local/bin` (no sudo) and downloads Mutagen, the file-sync tool, if you
+do not have it. It changes nothing else.
+
+Check: `shadow version`. If the command is not found, run the PATH line the installer
+printed and open a new Terminal window.
+
+<details><summary>By hand, step by step</summary>
 
 ```sh
 cd ~/Downloads
-curl -fL --connect-timeout 4 \
-  -H "Authorization: Bearer $(gh auth token)" -H "Accept: application/octet-stream" \
-  -o shadow-macos.tar.gz \
-  https://api.github.com/repos/raiharsh88/shadow-releases/releases/assets/839905161
-shasum -a 256 shadow-macos.tar.gz        # must print the SHA-256 above
-tar -xzf shadow-macos.tar.gz
+gh release download --repo raiharsh88/shadow-releases --pattern '*-macos.tar.gz' --clobber
+shasum -a 256 shadow-*-macos.tar.gz        # compare with the release notes
+tar -xzf shadow-*-macos.tar.gz
 sh shadow-*-macos/install.sh
 ```
 
-The same download without curl:
-`gh release download --repo raiharsh88/shadow-releases --pattern '*-macos.tar.gz' --clobber`
+Use the script; do not move the binary by hand (macOS would block it).
 
-The installer puts `shadow` in `~/.local/bin` (no sudo) and downloads Mutagen, the file-sync
-tool, if you do not have it. It changes nothing else. Use the script; do not move the binary
-by hand (macOS would block it).
-
-Check: `shadow version` prints `8565711`. If the command is not found, run the PATH line
-the installer printed and open a new Terminal window.
+</details>
 
 ## 2. Log in (before anything else)
 
@@ -82,8 +86,8 @@ Then work as usual: `npm test`, `npm run dev`, `pytest` run on the server, and
   folder away and run `shadow up` again.
 - **"Waiting for your cloud machine to accept SSH" does not end:** the machine behind your
   key is off or unreachable. Press Ctrl-C and tell whoever gave you the key.
-- **The download sits at 0 bytes:** one of GitHub's download addresses is not answering;
-  the `--connect-timeout 4` above skips it. Run the command again.
+- **The download stalls:** one of GitHub's download addresses is sometimes unreachable.
+  Press Ctrl-C and run the command again.
 
 ## Remove
 
